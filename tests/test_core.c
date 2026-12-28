@@ -651,8 +651,18 @@ void test_save_state(void) {
     assert(!m68k_deserialize(&other, blob, need));
     blob[0] ^= 0xFF;
 
-    /* A truncated blob is rejected. */
-    assert(!m68k_deserialize(&other, blob, need - 3));
+    /* A blob truncated at any point is rejected, and the CPU is not modified. */
+    other.d_regs[0].l = 0xDEADBEEFu;
+    for (size_t len = 0; len < need; len++) {
+        assert(!m68k_deserialize(&other, blob, len));
+        assert(other.d_regs[0].l == 0xDEADBEEFu);
+    }
+
+    /* A blob from an older version has no length in the header and still loads. */
+    blob[6] = 0;
+    blob[7] = 0;
+    assert(m68k_deserialize(&other, blob, need));
+    assert(other.d_regs[0].l == 0x11110000u);
 
     printf("Save state test passed!\n");
 }

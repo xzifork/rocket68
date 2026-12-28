@@ -2289,7 +2289,7 @@ size_t m68k_serialize(const M68kCpu* cpu, u8* buffer, size_t capacity) {
     p[2] = '8';
     p[3] = 'S';
     state_put_16(p + 4, M68K_STATE_VERSION);
-    state_put_16(p + 6, 0);
+    state_put_16(p + 6, (u16)need);
     p += 8;
 
     p = state_field(p, M68K_TAG_DREGS, 32);
@@ -2362,6 +2362,8 @@ bool m68k_deserialize(M68kCpu* cpu, const u8* buffer, size_t length) {
     if (buffer == NULL || length < 8) return false;
     if (buffer[0] != 'R' || buffer[1] != '6' || buffer[2] != '8' || buffer[3] != 'S') return false;
     if (state_get_16(buffer + 4) != M68K_STATE_VERSION) return false;
+    /* The total length, or 0 in states written before it was recorded. */
+    if (length < state_get_16(buffer + 6)) return false;
 
     const u8* p = buffer + 8;
     const u8* end = buffer + length;
